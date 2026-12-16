@@ -1,0 +1,102 @@
+# INTELLIGENT RECOGNITION AND PARSING OF HANDWRITTEN ARITHMETIC EXPRESSIONS VIA ADAPTIVE MORPHOLOGICAL FILTERING AND ENSEMBLE DEEP LEARNING
+
+<div align="center">
+
+
+</div>
+
+---
+
+## Author Information
+
+**Alapan Chatterjee**  
+Department of Computational Sciences, Brainware University, Barasat, Kolkata, India  
+Email: `bwubca23260@brainwareuniversity.ac.in`
+
+---
+
+## 1. Introduction
+
+Handwritten digit and character recognition bridges natural human writing with automated mathematical computation. Unlike printed text on uniform backgrounds, handwritten expressions captured on paper or mobile cameras suffer from uneven lighting, shadows, notebook ruling, variable stroke thickness, and small background marks. When an automated pipeline treats every minor mark as a valid symbol or feeds raw unnormalized crops into a classifier, recognition accuracy drops and arithmetic outputs become unreliable.
+
+---
+
+## 2. Related Work
+
+Research relevant to handwritten digit and character recognition spans document enhancement and binarization, character segmentation and ordering, deep neural classification and ensembles, and structured expression representation.
+
+**Table 1: Summary of Literature Themes Relevant to the Proposed Recognition System**
+
+| Theme | Core Focus | References |
+| :--- | :--- | :--- |
+| **Binarization & Enhancement** | Lighting variation, background noise, and threshold selection | [1, 2] |
+| **Segmentation & Layout** | Stroke/grapheme isolation and document recognition workflows | [3–6] |
+| **CNN & Math Recognition** | Digit CNNs, handwriting variability, and math expression models | [7–11] |
+| **Ensembles, Augmentation & AST** | Multi-model/data robustness and structured/AST representation | [12–15] |
+
+---
+
+## 3. Preliminaries
+
+Before presenting the proposed system, we formalize the image preprocessing, ensemble probability aggregation, and restricted syntax-tree evaluation primitives used across the pipeline.
+---
+
+## 4. Proposed Work
+
+The proposed system processes a handwritten input image through five sequential stages: image loading and rotation, ink mask extraction, character segmentation and ordering, $28 \times 28$ stroke normalization with ensemble CNN inference, and safe expression calculation with visual output generation.
+
+**Table 2: Core Configuration of the 16-Class Recognition and Evaluation Pipeline**
+
+| Component | Specification / Behavior |
+| :--- | :--- |
+| **16-Class Vocabulary** | `%`, `*`, `+`, `-`, `0–9`, `[`, `]` |
+| **Preprocessing & Mask** | Grayscale load, optional $90^\circ$ rotation step, Gaussian background subtraction, Otsu mask, horizontal ruled-line removal |
+| **Segmentation & Ordering** | Light dilation, contour filtering (area, ink density, $h \ge 0.35 \cdot h_{\text{med}}$), row grouping, left-to-right sort |
+| **Ensemble Inference** | Distance-transform stroke normalization to $28 \times 28 \times 1$ across three $(20, 22, 24)$ size/stroke presets with probability averaging |
+| **Expression Evaluation** | Bracket mapping (`[]` $\rightarrow$ `()`), optional `%` to `/`, leading-zero stripping, implicit multiplication, restricted `ast` evaluation |
+
+### 4.3 Stroke Normalization, Ensemble Inference, and AST Evaluation
+Each segmented ink crop is passed through `prepare_28x28_input`, which estimates stroke radius via distance transform, applies bounded dilation toward a target stroke width in the normalized canvas, resizes while preserving aspect ratio, boosts contrast slightly, and centers solid black ink on a white $28 \times 28 \times 1$ canvas normalized to $[0.0, 1.0]$. `predict_character_ensemble` evaluates three presets—$(\text{target\_size} = 20, \text{stroke} = 2.2)$, $(22, 2.4)$, and $(24, 2.6)$—and averages the probability vectors across the 16 classes. Finally, `calculate_expression` converts `[` and `]` to parentheses, optionally maps `%` to `/`, strips leading zeros from multi-digit numbers, expands implicit multiplications such as `2(3 + 4)` or `(2 + 3)4`, and evaluates the expression via `_eval_ast_node`, as summarized in Algorithm 1.
+
+```text
+Algorithm 1: Handwritten Math Recognition and Safe Evaluation Pipeline
+------------------------------------------------------------------------------------------------
+Input:  Image path P, rotation θ ∈ {0, 90, 180, 270}, flag percent_as_division
+Output: Expression string E, calculated result R, annotated image project_output_math.png
+
+1. Load grayscale image I and rotate by θ to obtain upright image I_up.
+2. Extract clean ink mask M and ordered bounding boxes B via segment_characters(I_up).
+3. if B is empty then
+4.     return empty expression and None.
+5. end if
+6. Initialize token list T ← [].
+7. for each bounding box b ∈ B do
+8.     Crop M[b] and run predict_character_ensemble over three (20, 22, 24) scale/stroke presets.
+9.     Append top-1 predicted class label ĉ to T.
+10. end for
+11. Clean tokens T and evaluate safely with calculate_expression(T, percent_as_division) to get (E, R, err).
+12. Draw boxes and confidence labels on I_up, save project_output_math.png, and display previews.
+13. return E, R.
+```
+
+---
+
+## 5. Experimental Results
+
+A wide, grayscale photograph of handwritten mathematical characters on faintly ruled notebook paper, overlaid with green OCR/object-detection bounding boxes and labels. Above the image, a white top margin features the centered header text `"Detected Output: 7 + 9 5 * 9 2 ^ 6"` in a small, clean black sans-serif font. Written in dark ink from left to right along a horizontal baseline, the expression consists of a numeral `7` with a horizontal top bar and diagonal stem, an intersecting plus sign (`+`), a numeral `9` with an upper loop and straight stem, a numeral `5` with a rounded bottom curve, a star-shaped asterisk (`*`), a second numeral `9`, a numeral `2` with a curved top and flat base, an inverted V-shaped caret (`^`), and a numeral `6` curving into a bottom loop.
+
+> **Figure 1:** *Object Detection and Character Recognition on Handwritten Math Expression*
+
+* **Layout & Medium:** Wide horizontal grayscale photograph of faintly ruled notebook paper topped by a white header strip displaying `Detected Output: A L A P A N C H A T T E R J E E` in a clean black sans-serif font.
+* **Characters & Bounding Boxes:** Handwritten uppercase letters `ALAPAN CHATTERJEE` written in dark ink from left to right along a horizontal baseline, each enclosed in a green detection box with a confidence percentage label above it.
+* **Character-Level Analysis:** Illustrates character-level text detection applied to the handwritten name `"ALAPAN CHATTERJEE"` captured on lined notebook paper. Above the ruled paper background, a white top margin displays the detected character sequence in a centered black header, while green bounding boxes isolate each individual letter along the horizontal writing line with high confidence scores.
+* **Comparison with Math Parsing:** Unlike arithmetic expression parsing—where digits and mathematical operators are grouped and evaluated into a numeric result—text recognition segments alphabetic characters sequentially so they can be reconstructed into readable words and names.
+
+> **Figure 2:** *Execution output (`project_output.jpg`) showing detected bounding boxes and confidence scores for `5` (100%), `*` (100%), and `3` (87%) with Result: `5*3 = 15`.*
+
+---
+
+This paper presented a Python and TensorFlow/Keras handwritten digit and character recognition system integrated with OpenCV preprocessing and safe AST expression evaluation. By combining Gaussian background subtraction, horizontal ruled-line suppression, speckle and height-outlier filtering, reading-order row sorting, and multi-variant $28 \times 28$ stroke normalization, the pipeline improves character isolation and stabilizes 16-class CNN ensemble predictions on real camera images. Replacing raw string evaluation with a restricted AST evaluator prevents unsafe code execution while handling brackets, leading zeros, and implicit multiplication cleanly. Future work will focus on separating touching handwritten characters, tuning adaptive thresholds across varied lighting and paper textures, and expanding benchmark evaluation across multi-digit and multi-operator expressions.
+
+---
+
